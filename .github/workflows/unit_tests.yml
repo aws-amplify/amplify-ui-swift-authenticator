@@ -24,11 +24,41 @@ jobs:
           pathCoverage=Build/Build/ProfileData/${PWD##*/}/Coverage.profdata
           cd ${{ github.workspace }}
           xcrun llvm-cov export -format="lcov" -instr-profile $pathCoverage Build/Build/Products/Debug-iphonesimulator/Authenticator.o > Authenticator-Coverage.lcov
-      - name: Upload Report
+      - name: Upload coverage report
+        uses: actions/upload-artifact@c7d193f32edcb7bfad88892161225aeda64e9392 # v4.0.0
+        with:
+          name: Authenticator-Coverage
+          path: ${{ github.workspace }}/Authenticator-Coverage.lcov
+          if-no-files-found: warn
+          retention-days: 1
+
+  # Uploads from its own job, so the code under test never runs with id-token: write.
+  upload-coverage:
+    name: Upload Coverage
+    needs: unit-test-ios
+    # Forks get no OIDC token, and Dependabot runs never had the Codecov token.
+    if: ${{ !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' }}
+    # Coverage is observability only: a failed upload must not fail the run.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3.5.2
+        with:
+          persist-credentials: false
+      - name: Retrieve coverage report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Authenticator-Coverage
+          path: ${{ github.workspace }}
+      - name: Upload report to Codecov
         uses: codecov/codecov-action@84508663e988701840491b86de86b666e8a86bed # v4.3.0
         with:
           flags: Authenticator
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
 
   unit-test-macos:
     runs-on: macos-latest
