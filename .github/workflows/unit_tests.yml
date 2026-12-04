@@ -50,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Retrieve coverage report
-        uses: actions/download-artifact@f44cd7b40bfd40b6aa1cc1b9b5b7bf03d3c67110 # 4.1.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Authenticator-Coverage
           path: ${{ github.workspace }}
